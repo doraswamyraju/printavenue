@@ -29,22 +29,35 @@ export async function POST(req: NextRequest) {
       customerName: body.customerName,
       customerEmail: body.customerEmail || '',
       customerPhone: body.customerPhone,
-      shippingAddress: body.shippingAddress,
+      shippingAddress: body.shippingAddress || {
+        street: 'Store Pickup',
+        city: 'Store Counter',
+        state: '-',
+        pincode: '-',
+      },
       productId: body.productId,
       productTitle: body.productTitle,
       year: body.year,
       quantity: body.quantity,
       unitPrice: body.unitPrice,
       totalAmount: body.totalAmount,
-      status: 'Order Placed',
+      status: body.status || 'Order Placed',
       statusHistory: [
         {
-          status: 'Order Placed',
+          status: body.status || 'Order Placed',
           timestamp: new Date().toISOString(),
-          note: 'Order placed by customer via live customizer.',
+          note:
+            body.orderType === 'calendar-5stage'
+              ? `5-Stage Calendar Studio order (${body.fulfillmentMethod === 'pickup' ? 'Store Pickup' : 'Home Delivery'})`
+              : 'Order placed by customer via live customizer.',
         },
       ],
       sheets: body.sheets || [],
+      ...(body.orderType ? { orderType: body.orderType } : {}),
+      ...(body.fulfillmentMethod ? { fulfillmentMethod: body.fulfillmentMethod } : {}),
+      ...(body.paymentMethod ? { paymentMethod: body.paymentMethod } : {}),
+      ...(body.paymentScreenshotUrl ? { paymentScreenshotUrl: body.paymentScreenshotUrl } : {}),
+      ...(body.calendarStudioConfig ? { calendarStudioConfig: body.calendarStudioConfig } : {}),
     };
 
     await insertOrder(newOrder);

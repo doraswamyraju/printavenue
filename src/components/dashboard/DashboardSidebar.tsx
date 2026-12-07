@@ -11,13 +11,17 @@ import {
   Users,
   LogOut,
   ChevronRight,
-  ShieldAlert
+  ShieldAlert,
+  Sparkles,
+  FolderPlus
 } from 'lucide-react';
 import { AuthUser } from '@/lib/auth';
 
 export type DashboardView =
   | 'catalog'
   | 'studio'
+  | 'calendar_wizard'
+  | 'calendar_assets'
   | 'orders'
   | 'products_mgmt'
   | 'templates_mgmt'
@@ -102,6 +106,18 @@ export const DashboardSidebar: React.FC<Props> = ({
           </button>
 
           <button
+            onClick={() => onSelectView('calendar_wizard')}
+            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition ${
+              currentView === 'calendar_wizard'
+                ? 'bg-rose-600 text-white font-bold shadow-md shadow-rose-600/20'
+                : 'text-slate-400 hover:text-white hover:bg-slate-900'
+            }`}
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>Calendar Studio (5-Step)</span>
+          </button>
+
+          <button
             onClick={() => onSelectView('orders')}
             className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition ${
               currentView === 'orders'
@@ -121,6 +137,18 @@ export const DashboardSidebar: React.FC<Props> = ({
               <div className="pt-4 pb-1 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest">
                 Production Control
               </div>
+
+              <button
+                onClick={() => onSelectView('calendar_assets')}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition ${
+                  currentView === 'calendar_assets'
+                    ? 'bg-rose-600 text-white font-bold shadow-md shadow-rose-600/20'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                }`}
+              >
+                <FolderPlus className="w-4 h-4" />
+                <span>Calendar Assets Studio</span>
+              </button>
 
               {isAdmin && (
                 <button

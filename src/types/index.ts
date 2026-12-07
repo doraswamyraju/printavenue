@@ -160,5 +160,28 @@ export interface Order {
     textInputs?: Record<string, string>; // keyed by TextSlotDefinition id e.g. { "text-1": "Acme Corp", "text-tagline": "Quality Matters" }
   };
   sheets: CustomizedSheetItem[];
+  // Optional fields for the 5-Stage Calendar Studio module
+  orderType?: 'standard' | 'calendar-5stage';
+  fulfillmentMethod?: 'pickup' | 'delivery';
+  paymentMethod?: 'phonepe_gpay_upi' | string;
+  paymentScreenshotUrl?: string;
+  calendarStudioConfig?: {
+    baseDesignId: string;
+    baseDesignName: string;
+    baseDesignImageUrl: string;
+    size: '8x6' | '8x4';
+    calendarTemplateId: string;
+    calendarTemplateName: string;
+    calendarTemplateImageUrl: string;
+    frameShapeId: string;
+    frameShapeName: string;
+    customerPhotoUrl: string;
+    customText?: string;
+    textStyle?: {
+      fontFamily?: string;
+      fontColor?: string;
+      fontSize?: number;
+    };
+  };
 }
 

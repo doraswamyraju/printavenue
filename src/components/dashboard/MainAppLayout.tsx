@@ -9,6 +9,8 @@ import { StudioView } from '@/components/dashboard/StudioView';
 import { OrdersView } from '@/components/dashboard/OrdersView';
 import { ProductsManagementView } from '@/components/dashboard/ProductsManagementView';
 import { DemoLoginModal } from '@/components/auth/DemoLoginModal';
+import { CalendarWizardView } from '@/components/calendar-studio/CalendarWizardView';
+import { CalendarAssetsMgmtView } from '@/components/calendar-studio/CalendarAssetsMgmtView';
 
 export const MainAppLayout: React.FC = () => {
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
@@ -114,6 +116,19 @@ export const MainAppLayout: React.FC = () => {
               setCurrentView('orders');
             }}
           />
+        ) : currentView === 'calendar_wizard' ? (
+          <CalendarWizardView
+            user={currentUser}
+            onOrderPlaced={() => {
+              fetchData(currentUser.role);
+              setCurrentView('orders');
+            }}
+          />
+        ) : currentView === 'calendar_assets' &&
+          (currentUser.role === 'staff' ||
+            currentUser.role === 'admin' ||
+            currentUser.role === 'superadmin') ? (
+          <CalendarAssetsMgmtView user={currentUser} />
         ) : currentView === 'orders' ? (
           <OrdersView
             orders={orders}

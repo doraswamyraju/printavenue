@@ -133,7 +133,7 @@ export const OrdersView: React.FC<Props> = ({ orders, user, onRefresh }) => {
 
         {/* Filter buttons */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
-          {['ALL', 'Order Placed', 'Artwork Approved', 'In Printing', 'Dispatched', 'Delivered'].map((st) => (
+          {['ALL', 'Pending Payment', 'Order Placed', 'Artwork Approved', 'In Printing', 'Dispatched', 'Delivered'].map((st) => (
             <button
               key={st}
               onClick={() => setFilter(st)}
@@ -245,7 +245,7 @@ export const OrdersView: React.FC<Props> = ({ orders, user, onRefresh }) => {
                     Update Production Stage
                   </span>
                   <div className="flex flex-wrap gap-2">
-                    {['Order Placed', 'Artwork Approved', 'In Printing', 'Dispatched', 'Delivered'].map((st) => (
+                    {['Pending Payment', 'Order Placed', 'Artwork Approved', 'In Printing', 'Dispatched', 'Delivered'].map((st) => (
                       <button
                         key={st}
                         onClick={() => handleUpdateStatus(selectedOrder.id, st as OrderStatus)}
@@ -300,15 +300,90 @@ export const OrdersView: React.FC<Props> = ({ orders, user, onRefresh }) => {
                 </div>
 
                 <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase block mb-1">
-                    Delivery Address
-                  </span>
-                  <p className="text-slate-200">{selectedOrder.shippingAddress.street}</p>
-                  <p className="text-slate-300 font-semibold">
-                    {selectedOrder.shippingAddress.city}, {selectedOrder.shippingAddress.state} - {selectedOrder.shippingAddress.pincode}
-                  </p>
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[10px] font-bold text-slate-500 uppercase block">
+                      {selectedOrder.fulfillmentMethod === 'pickup' ? 'Fulfillment Mode' : 'Delivery Address'}
+                    </span>
+                    {selectedOrder.fulfillmentMethod && (
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                          selectedOrder.fulfillmentMethod === 'pickup'
+                            ? 'bg-amber-950 text-amber-300 border border-amber-800'
+                            : 'bg-sky-950 text-sky-300 border border-sky-800'
+                        }`}
+                      >
+                        {selectedOrder.fulfillmentMethod === 'pickup' ? 'Store Pickup' : 'Home Delivery'}
+                      </span>
+                    )}
+                  </div>
+                  {selectedOrder.fulfillmentMethod === 'pickup' ? (
+                    <p className="text-slate-200 font-semibold">
+                      Customer will collect directly from PrintAvenue Store Counter.
+                    </p>
+                  ) : (
+                    <>
+                      <p className="text-slate-200">{selectedOrder.shippingAddress.street}</p>
+                      <p className="text-slate-300 font-semibold">
+                        {selectedOrder.shippingAddress.city}, {selectedOrder.shippingAddress.state} - {selectedOrder.shippingAddress.pincode}
+                      </p>
+                    </>
+                  )}
                 </div>
               </div>
+
+              {/* PhonePe/GPay Payment Proof & 5-Stage Calendar Spec */}
+              {(selectedOrder.paymentScreenshotUrl || selectedOrder.calendarStudioConfig) && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                  {selectedOrder.paymentScreenshotUrl && (
+                    <div className="p-4 rounded-2xl bg-slate-950 border border-amber-500/30 flex items-center justify-between gap-3">
+                      <div>
+                        <span className="text-[10px] font-bold text-amber-400 uppercase block mb-1">
+                          PhonePe / GPay Payment Screenshot
+                        </span>
+                        <a
+                          href={selectedOrder.paymentScreenshotUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-xs font-bold text-sky-400 underline"
+                        >
+                          View Full Payment Proof
+                        </a>
+                      </div>
+                      <a
+                        href={selectedOrder.paymentScreenshotUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="shrink-0"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={selectedOrder.paymentScreenshotUrl}
+                          alt="UPI Payment Screenshot"
+                          className="w-14 h-14 rounded-xl object-cover border border-slate-700"
+                        />
+                      </a>
+                    </div>
+                  )}
+
+                  {selectedOrder.calendarStudioConfig && (
+                    <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-1">
+                      <span className="text-[10px] font-bold text-rose-400 uppercase block">
+                        5-Stage Calendar Specs
+                      </span>
+                      <p className="text-slate-200">
+                        Base: <strong>{selectedOrder.calendarStudioConfig.baseDesignName}</strong> &middot;{' '}
+                        <span className="font-mono text-amber-300">{selectedOrder.calendarStudioConfig.size}&quot;</span>
+                      </p>
+                      <p className="text-slate-300">
+                        Template: <strong>{selectedOrder.calendarStudioConfig.calendarTemplateName}</strong>
+                      </p>
+                      <p className="text-slate-400">
+                        Frame Shape: <strong>{selectedOrder.calendarStudioConfig.frameShapeName}</strong>
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Sheets Gallery */}
               <div className="space-y-3">
