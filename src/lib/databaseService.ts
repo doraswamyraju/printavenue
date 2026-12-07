@@ -1,11 +1,13 @@
 import { readTable, writeTable } from './db';
 import { initDatabase } from './initDb';
+import { migrateInlineBase64Assets } from './migrateBase64';
 import { Product, Order, DesignTemplate } from '@/types';
 
 let isInitialized = false;
 async function ensureDb() {
   if (!isInitialized) {
     await initDatabase();
+    migrateInlineBase64Assets();
     isInitialized = true;
   }
 }

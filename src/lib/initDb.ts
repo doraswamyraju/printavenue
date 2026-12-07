@@ -46,22 +46,30 @@ export async function initDatabase() {
     users = [superAdmin, admin, staff, customer];
     writeTable('users', users);
   } else {
+    let usersDirty = false;
     // Ensure super admin exists
     const superIdx = users.findIndex((u: any) => u.email.toLowerCase() === superAdmin.email.toLowerCase());
     if (superIdx >= 0) {
-      users[superIdx] = { ...users[superIdx], ...superAdmin };
+      if (users[superIdx].password !== superAdmin.password || users[superIdx].role !== 'superadmin') {
+        users[superIdx] = { ...users[superIdx], ...superAdmin };
+        usersDirty = true;
+      }
     } else {
       users.unshift(superAdmin);
+      usersDirty = true;
     }
 
     // Downgrade admin@printavenue.com name and role to 'admin'
     const adminIdx = users.findIndex((u: any) => u.email.toLowerCase() === admin.email.toLowerCase());
-    if (adminIdx >= 0) {
+    if (adminIdx >= 0 && (users[adminIdx].role !== 'admin' || users[adminIdx].name !== 'Admin')) {
       users[adminIdx].role = 'admin';
       users[adminIdx].name = 'Admin';
+      usersDirty = true;
     }
 
-    writeTable('users', users);
+    if (usersDirty) {
+      writeTable('users', users);
+    }
   }
 
   // 2. Seed initial products if empty

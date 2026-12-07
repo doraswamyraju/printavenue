@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Order, OrderStatus } from '@/types';
 import { AuthUser } from '@/lib/auth';
 import {
@@ -18,13 +18,25 @@ import {
 interface Props {
   orders: Order[];
   user: AuthUser;
+  loading?: boolean;
   onRefresh: () => void;
 }
 
-export const OrdersView: React.FC<Props> = ({ orders, user, onRefresh }) => {
+export const OrdersView: React.FC<Props> = ({ orders, user, loading = false, onRefresh }) => {
   const isStaff = user.role === 'staff' || user.role === 'admin' || user.role === 'superadmin';
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(orders[0] || null);
   const [filter, setFilter] = useState<string>('ALL');
+
+  useEffect(() => {
+    if (orders.length > 0 && !selectedOrder) {
+      setSelectedOrder(orders[0]);
+    } else if (selectedOrder) {
+      const updated = orders.find((o) => o.id === selectedOrder.id);
+      if (updated && updated !== selectedOrder) {
+        setSelectedOrder(updated);
+      }
+    }
+  }, [orders, selectedOrder]);
 
   // Customer only sees their orders; Admin/Staff sees all
   const filteredOrders = orders.filter((o) => {
@@ -152,7 +164,11 @@ export const OrdersView: React.FC<Props> = ({ orders, user, onRefresh }) => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Orders list (5 cols) */}
         <div className="lg:col-span-5 space-y-3">
-          {filteredOrders.length === 0 ? (
+          {loading ? (
+            <div className="p-8 text-center bg-slate-900 rounded-2xl border border-slate-800 text-slate-400 text-xs">
+              Loading orders from database...
+            </div>
+          ) : filteredOrders.length === 0 ? (
             <div className="p-8 text-center bg-slate-900 rounded-2xl border border-slate-800 text-slate-500 text-xs">
               No orders found in database matching this filter.
             </div>

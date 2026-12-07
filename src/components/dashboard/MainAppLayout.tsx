@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { AuthUser } from '@/lib/auth';
 import { Product, Order } from '@/types';
 import { DashboardSidebar, DashboardView } from '@/components/dashboard/DashboardSidebar';
@@ -19,26 +19,54 @@ export const MainAppLayout: React.FC = () => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
+  const [ordersLoading, setOrdersLoading] = useState(false);
 
-  // Load database data
-  const fetchData = async (userRole?: string) => {
+  const fetchProducts = useCallback(async (userRole?: string) => {
     try {
       const roleParam = userRole ? `?role=${userRole}` : '';
-      const [prodRes, ordRes] = await Promise.all([
-        fetch(`/api/products${roleParam}`),
-        fetch('/api/orders'),
-      ]);
+      const prodRes = await fetch(`/api/products${roleParam}`);
       const prodData = await prodRes.json();
-      const ordData = await ordRes.json();
 
-      if (prodData.products) setProducts(prodData.products);
-      if (ordData.orders) setOrders(ordData.orders);
+      if (prodData.products) {
+        setProducts(prodData.products);
+        try {
+          localStorage.setItem(
+            `printavenue_products_cache_${userRole || 'default'}`,
+            JSON.stringify(prodData.products)
+          );
+        } catch {
+          // Ignore quota errors if local cache exceeds browser storage limit
+        }
+      }
     } catch (e) {
-      console.error('Failed to load database records', e);
+      console.error('Failed to load products', e);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  const fetchOrders = useCallback(async () => {
+    setOrdersLoading(true);
+    try {
+      const ordRes = await fetch('/api/orders');
+      const ordData = await ordRes.json();
+      if (ordData.orders) {
+        setOrders(ordData.orders);
+      }
+    } catch (e) {
+      console.error('Failed to load orders', e);
+    } finally {
+      setOrdersLoading(false);
+    }
+  }, []);
+
+  const fetchData = useCallback(
+    async (userRole?: string) => {
+      await fetchProducts(userRole);
+      fetchOrders();
+    },
+    [fetchProducts, fetchOrders]
+  );
 
   useEffect(() => {
     let effectiveUser: AuthUser;
@@ -46,7 +74,6 @@ export const MainAppLayout: React.FC = () => {
     if (stored) {
       try {
         effectiveUser = JSON.parse(stored);
-        setCurrentUser(effectiveUser);
       } catch {
         effectiveUser = {
           id: 'usr_admin',
@@ -54,7 +81,6 @@ export const MainAppLayout: React.FC = () => {
           name: 'Admin',
           role: 'admin',
         };
-        setCurrentUser(effectiveUser);
       }
     } else {
       effectiveUser = {
@@ -63,15 +89,34 @@ export const MainAppLayout: React.FC = () => {
         name: 'Admin',
         role: 'admin',
       };
-      setCurrentUser(effectiveUser);
       localStorage.setItem('printavenue_session', JSON.stringify(effectiveUser));
     }
-    fetchData(effectiveUser.role);
-  }, []);
+
+    setCurrentUser(effectiveUser);
+
+    // Instant cache-first hydration so catalog shows immediately without waiting for network
+    try {
+      const cached = localStorage.getItem(`printavenue_products_cache_${effectiveUser.role}`);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setProducts(parsed);
+          setLoading(false);
+        }
+      }
+    } catch {
+      // Ignore corrupt cache
+    }
+
+    // Load fresh products immediately; fetch orders in background without blocking UI
+    fetchProducts(effectiveUser.role);
+    fetchOrders();
+  }, [fetchProducts, fetchOrders]);
 
   const handleLoginSuccess = (user: AuthUser) => {
     setCurrentUser(user);
     localStorage.setItem('printavenue_session', JSON.stringify(user));
+    setLoading(true);
     fetchData(user.role);
   };
 
@@ -93,6 +138,7 @@ export const MainAppLayout: React.FC = () => {
         onSelectView={(v) => {
           setCurrentView(v);
           if (v !== 'studio') setSelectedProduct(null);
+          if (v === 'orders') fetchOrders();
         }}
         onLogout={handleLogout}
       />
@@ -112,7 +158,7 @@ export const MainAppLayout: React.FC = () => {
               setCurrentView('catalog');
             }}
             onOrderPlaced={() => {
-              fetchData();
+              fetchData(currentUser.role);
               setCurrentView('orders');
             }}
           />
@@ -120,7 +166,7 @@ export const MainAppLayout: React.FC = () => {
           <CalendarWizardView
             user={currentUser}
             onOrderPlaced={() => {
-              fetchData(currentUser.role);
+              fetchOrders();
               setCurrentView('orders');
             }}
           />
@@ -133,13 +179,15 @@ export const MainAppLayout: React.FC = () => {
           <OrdersView
             orders={orders}
             user={currentUser}
-            onRefresh={() => fetchData(currentUser.role)}
+            loading={ordersLoading && orders.length === 0}
+            onRefresh={() => fetchOrders()}
           />
-        ) : currentView === 'products_mgmt' && (currentUser.role === 'admin' || currentUser.role === 'superadmin') ? (
+        ) : currentView === 'products_mgmt' &&
+          (currentUser.role === 'admin' || currentUser.role === 'superadmin') ? (
           <ProductsManagementView
             products={products}
             user={currentUser}
-            onRefresh={() => fetchData(currentUser.role)}
+            onRefresh={() => fetchProducts(currentUser.role)}
             onSelectProduct={(p) => {
               setSelectedProduct(p);
               setCurrentView('studio');
@@ -153,11 +201,10 @@ export const MainAppLayout: React.FC = () => {
               setSelectedProduct(p);
               setCurrentView('studio');
             }}
-            onRefresh={() => fetchData(currentUser.role)}
+            onRefresh={() => fetchProducts(currentUser.role)}
           />
         )}
       </main>
     </div>
   );
 };
-

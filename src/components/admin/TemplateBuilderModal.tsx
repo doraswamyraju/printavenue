@@ -273,15 +273,16 @@ export const TemplateBuilderModal: React.FC<Props> = ({
     .join(', ');
 
   // Handle uploading full template background artwork
-  const handleArtworkUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleArtworkUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    // 1. Instant local preview + natural aspect ratio detection
     const reader = new FileReader();
     reader.onload = (loadEvt) => {
       const dataUrl = loadEvt.target?.result as string;
-      setArtworkImage(dataUrl);
+      setArtworkImage((prev) => (prev && prev.startsWith('/uploads/') ? prev : dataUrl));
 
-      // Detect natural width and height of the uploaded image
       const img = new Image();
       img.onload = () => {
         if (img.naturalWidth && img.naturalHeight) {
@@ -292,6 +293,19 @@ export const TemplateBuilderModal: React.FC<Props> = ({
       img.src = dataUrl;
     };
     reader.readAsDataURL(file);
+
+    // 2. Upload lightweight file to /api/upload so products.json stays fast and compact
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/upload', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (res.ok && data.url) {
+        setArtworkImage(data.url);
+      }
+    } catch {
+      // Keep local dataUrl fallback if server upload fails
+    }
   };
 
   // Canvas click handler: Click anywhere on artwork to add an anchor pin exactly there!

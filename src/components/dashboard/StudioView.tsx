@@ -129,24 +129,47 @@ export const StudioView: React.FC<Props> = ({
   const unitPrice = calculateUnitPrice(quantity);
   const totalPrice = unitPrice * quantity;
 
-  // Upload handler
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Upload handler (instant preview + /api/upload for fast orders JSON)
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const targetSheetId = currentSheet.id;
 
     const reader = new FileReader();
     reader.onload = (loadEvent) => {
       const base64 = loadEvent.target?.result as string;
       setSheetData((prev) => ({
         ...prev,
-        [currentSheet.id]: {
-          ...prev[currentSheet.id],
-          userImageBase64: base64,
+        [targetSheetId]: {
+          ...prev[targetSheetId],
+          userImageBase64:
+            prev[targetSheetId]?.userImageBase64?.startsWith('/uploads/')
+              ? prev[targetSheetId].userImageBase64
+              : base64,
           originalImageFileName: file.name,
         },
       }));
     };
     reader.readAsDataURL(file);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch('/api/upload', { method: 'POST', body: formData });
+      const data = await res.json();
+      if (res.ok && data.url) {
+        setSheetData((prev) => ({
+          ...prev,
+          [targetSheetId]: {
+            ...prev[targetSheetId],
+            userImageBase64: data.url,
+            originalImageFileName: file.name,
+          },
+        }));
+      }
+    } catch {
+      // Fallback remains dataUrl
+    }
   };
 
   // Submit order directly into database with 100% full merged print-ready composites
@@ -163,7 +186,7 @@ export const StudioView: React.FC<Props> = ({
 
         let composedUrl = '';
         try {
-          composedUrl = await composePrintReadySheet({
+          const composedDataUrl = await composePrintReadySheet({
             template: chosenTemplate,
             year: selectedYear,
             monthIndices: sheet.monthIndices,
@@ -175,6 +198,21 @@ export const StudioView: React.FC<Props> = ({
             targetWidth: 2480, // A5 300 DPI high resolution
             aspectRatio: parseFloat(sheet.aspectRatio) || 1.414,
           });
+          composedUrl = composedDataUrl;
+          if (composedDataUrl.startsWith('data:image/')) {
+            try {
+              const blob = await (await fetch(composedDataUrl)).blob();
+              const fd = new FormData();
+              fd.append('file', new File([blob], `print_${sheet.id}_${Date.now()}.png`, { type: 'image/png' }));
+              const upRes = await fetch('/api/upload', { method: 'POST', body: fd });
+              const upData = await upRes.json();
+              if (upRes.ok && upData.url) {
+                composedUrl = upData.url;
+              }
+            } catch {
+              // Keep composedDataUrl fallback
+            }
+          }
         } catch (composeErr) {
           console.warn(`Failed composing sheet ${sheet.title}:`, composeErr);
         }
@@ -319,12 +357,28 @@ export const StudioView: React.FC<Props> = ({
                     <input
                       type="file"
                       accept="image/*"
-                      onChange={(e) => {
+                      onChange={async (e) => {
                         const file = e.target.files?.[0];
-                        if (file) {
-                          const reader = new FileReader();
-                          reader.onload = (ev) => setGlobalLogoBase64(ev.target?.result as string);
-                          reader.readAsDataURL(file);
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = (ev) => {
+                          const dataUrl = ev.target?.result as string;
+                          setGlobalLogoBase64((prev) =>
+                            prev && prev.startsWith('/uploads/') ? prev : dataUrl
+                          );
+                        };
+                        reader.readAsDataURL(file);
+
+                        try {
+                          const fd = new FormData();
+                          fd.append('file', file);
+                          const res = await fetch('/api/upload', { method: 'POST', body: fd });
+                          const data = await res.json();
+                          if (res.ok && data.url) {
+                            setGlobalLogoBase64(data.url);
+                          }
+                        } catch {
+                          // Fallback remains dataUrl
                         }
                       }}
                       className="hidden"
