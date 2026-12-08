@@ -49,6 +49,8 @@ export async function POST(req: NextRequest) {
           note:
             body.orderType === 'calendar-5stage'
               ? `5-Stage Calendar Studio order (${body.fulfillmentMethod === 'pickup' ? 'Store Pickup' : 'Home Delivery'})`
+              : body.orderType === 'visiting-card'
+              ? `Visiting Card order (${body.visitingCardConfig?.mode || 'studio'} mode · ${body.fulfillmentMethod === 'pickup' ? 'Store Pickup' : 'Home Delivery'})`
               : 'Order placed by customer via live customizer.',
         },
       ],
@@ -58,6 +60,7 @@ export async function POST(req: NextRequest) {
       ...(body.paymentMethod ? { paymentMethod: body.paymentMethod } : {}),
       ...(body.paymentScreenshotUrl ? { paymentScreenshotUrl: body.paymentScreenshotUrl } : {}),
       ...(body.calendarStudioConfig ? { calendarStudioConfig: body.calendarStudioConfig } : {}),
+      ...(body.visitingCardConfig ? { visitingCardConfig: body.visitingCardConfig } : {}),
     };
 
     await insertOrder(newOrder);

@@ -42,8 +42,17 @@ export async function initDatabase() {
     createdAt: now,
   };
 
+  const gigWorker = {
+    id: 'usr_gig_1',
+    email: 'gig@printavenue.com',
+    password: 'Gig@2027',
+    name: 'Priya Studio (Gig Designer)',
+    role: 'gig_worker',
+    createdAt: now,
+  };
+
   if (users.length === 0) {
-    users = [superAdmin, admin, staff, customer];
+    users = [superAdmin, admin, staff, customer, gigWorker];
     writeTable('users', users);
   } else {
     let usersDirty = false;
@@ -64,6 +73,13 @@ export async function initDatabase() {
     if (adminIdx >= 0 && (users[adminIdx].role !== 'admin' || users[adminIdx].name !== 'Admin')) {
       users[adminIdx].role = 'admin';
       users[adminIdx].name = 'Admin';
+      usersDirty = true;
+    }
+
+    // Ensure demo gig_worker account exists
+    const gigIdx = users.findIndex((u: any) => u.email.toLowerCase() === gigWorker.email.toLowerCase());
+    if (gigIdx < 0) {
+      users.push(gigWorker);
       usersDirty = true;
     }
 

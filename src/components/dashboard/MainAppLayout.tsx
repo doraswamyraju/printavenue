@@ -11,6 +11,9 @@ import { ProductsManagementView } from '@/components/dashboard/ProductsManagemen
 import { DemoLoginModal } from '@/components/auth/DemoLoginModal';
 import { CalendarWizardView } from '@/components/calendar-studio/CalendarWizardView';
 import { CalendarAssetsMgmtView } from '@/components/calendar-studio/CalendarAssetsMgmtView';
+import { VisitingCardsHubView } from '@/components/visiting-cards/VisitingCardsHubView';
+import { GigWorkerPortalView } from '@/components/visiting-cards/GigWorkerPortalView';
+import { VisitingCardsAdminView } from '@/components/visiting-cards/VisitingCardsAdminView';
 
 export const MainAppLayout: React.FC = () => {
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
@@ -113,9 +116,16 @@ export const MainAppLayout: React.FC = () => {
     fetchOrders();
   }, [fetchProducts, fetchOrders]);
 
-  const handleLoginSuccess = (user: AuthUser) => {
+  const handleLoginSuccess = (user: AuthUser, options?: { isNewSignup?: boolean }) => {
     setCurrentUser(user);
     localStorage.setItem('printavenue_session', JSON.stringify(user));
+    if (options?.isNewSignup && user.role === 'customer') {
+      setCurrentView('visiting_cards');
+    } else if (user.role === 'gig_worker') {
+      setCurrentView('gig_portal');
+    } else {
+      setCurrentView('catalog');
+    }
     setLoading(true);
     fetchData(user.role);
   };
@@ -170,6 +180,22 @@ export const MainAppLayout: React.FC = () => {
               setCurrentView('orders');
             }}
           />
+        ) : currentView === 'visiting_cards' ? (
+          <VisitingCardsHubView
+            user={currentUser}
+            onOrderPlaced={() => {
+              fetchOrders();
+              setCurrentView('orders');
+            }}
+          />
+        ) : currentView === 'gig_portal' &&
+          (currentUser.role === 'gig_worker' ||
+            currentUser.role === 'admin' ||
+            currentUser.role === 'superadmin') ? (
+          <GigWorkerPortalView user={currentUser} />
+        ) : currentView === 'vc_admin' &&
+          (currentUser.role === 'admin' || currentUser.role === 'superadmin') ? (
+          <VisitingCardsAdminView />
         ) : currentView === 'calendar_assets' &&
           (currentUser.role === 'staff' ||
             currentUser.role === 'admin' ||

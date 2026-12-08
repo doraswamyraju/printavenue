@@ -13,7 +13,10 @@ import {
   ChevronRight,
   ShieldAlert,
   Sparkles,
-  FolderPlus
+  FolderPlus,
+  CreditCard,
+  Briefcase,
+  Coins
 } from 'lucide-react';
 import { AuthUser } from '@/lib/auth';
 
@@ -22,6 +25,9 @@ export type DashboardView =
   | 'studio'
   | 'calendar_wizard'
   | 'calendar_assets'
+  | 'visiting_cards'
+  | 'gig_portal'
+  | 'vc_admin'
   | 'orders'
   | 'products_mgmt'
   | 'templates_mgmt'
@@ -43,6 +49,7 @@ export const DashboardSidebar: React.FC<Props> = ({
   const isSuperAdmin = user.role === 'superadmin';
   const isAdmin = user.role === 'admin' || isSuperAdmin;
   const isStaff = user.role === 'staff' || isAdmin;
+  const isGigWorker = user.role === 'gig_worker' || isAdmin;
   const isCustomer = user.role === 'customer';
 
   return (
@@ -73,6 +80,8 @@ export const DashboardSidebar: React.FC<Props> = ({
                 ? 'bg-rose-600'
                 : user.role === 'staff'
                 ? 'bg-amber-600'
+                : user.role === 'gig_worker'
+                ? 'bg-sky-600'
                 : 'bg-emerald-600'
             }`}
           >
@@ -118,6 +127,18 @@ export const DashboardSidebar: React.FC<Props> = ({
           </button>
 
           <button
+            onClick={() => onSelectView('visiting_cards')}
+            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition ${
+              currentView === 'visiting_cards'
+                ? 'bg-rose-600 text-white font-bold shadow-md shadow-rose-600/20'
+                : 'text-slate-400 hover:text-white hover:bg-slate-900'
+            }`}
+          >
+            <CreditCard className="w-4 h-4" />
+            <span>Visiting Cards (100+)</span>
+          </button>
+
+          <button
             onClick={() => onSelectView('orders')}
             className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition ${
               currentView === 'orders'
@@ -130,6 +151,26 @@ export const DashboardSidebar: React.FC<Props> = ({
               {isStaff ? 'Production Queue' : 'My Orders & Tracking'}
             </span>
           </button>
+
+          {/* Gig Designer Portal */}
+          {isGigWorker && (
+            <>
+              <div className="pt-4 pb-1 px-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+                Designer Network
+              </div>
+              <button
+                onClick={() => onSelectView('gig_portal')}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition ${
+                  currentView === 'gig_portal'
+                    ? 'bg-rose-600 text-white font-bold shadow-md shadow-rose-600/20'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                }`}
+              >
+                <Briefcase className="w-4 h-4" />
+                <span>Gig Worker Leads</span>
+              </button>
+            </>
+          )}
 
           {/* Admin & Staff Section */}
           {isStaff && (
@@ -151,17 +192,31 @@ export const DashboardSidebar: React.FC<Props> = ({
               </button>
 
               {isAdmin && (
-                <button
-                  onClick={() => onSelectView('products_mgmt')}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition ${
-                    currentView === 'products_mgmt'
-                      ? 'bg-rose-600 text-white font-bold shadow-md shadow-rose-600/20'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-900'
-                  }`}
-                >
-                  <Layers className="w-4 h-4" />
-                  <span>Products & Sheets</span>
-                </button>
+                <>
+                  <button
+                    onClick={() => onSelectView('vc_admin')}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition ${
+                      currentView === 'vc_admin'
+                        ? 'bg-rose-600 text-white font-bold shadow-md shadow-rose-600/20'
+                        : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                    }`}
+                  >
+                    <Coins className="w-4 h-4" />
+                    <span>VC Credits &amp; Pricing</span>
+                  </button>
+
+                  <button
+                    onClick={() => onSelectView('products_mgmt')}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold transition ${
+                      currentView === 'products_mgmt'
+                        ? 'bg-rose-600 text-white font-bold shadow-md shadow-rose-600/20'
+                        : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                    }`}
+                  >
+                    <Layers className="w-4 h-4" />
+                    <span>Products &amp; Sheets</span>
+                  </button>
+                </>
               )}
             </>
           )}

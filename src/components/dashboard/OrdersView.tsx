@@ -347,8 +347,10 @@ export const OrdersView: React.FC<Props> = ({ orders, user, loading = false, onR
                 </div>
               </div>
 
-              {/* PhonePe/GPay Payment Proof & 5-Stage Calendar Spec */}
-              {(selectedOrder.paymentScreenshotUrl || selectedOrder.calendarStudioConfig) && (
+              {/* PhonePe/GPay Payment Proof & 5-Stage Calendar / Visiting Card Spec */}
+              {(selectedOrder.paymentScreenshotUrl ||
+                selectedOrder.calendarStudioConfig ||
+                selectedOrder.visitingCardConfig) && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                   {selectedOrder.paymentScreenshotUrl && (
                     <div className="p-4 rounded-2xl bg-slate-950 border border-amber-500/30 flex items-center justify-between gap-3">
@@ -395,6 +397,24 @@ export const OrdersView: React.FC<Props> = ({ orders, user, loading = false, onR
                       </p>
                       <p className="text-slate-400">
                         Frame Shape: <strong>{selectedOrder.calendarStudioConfig.frameShapeName}</strong>
+                      </p>
+                    </div>
+                  )}
+
+                  {selectedOrder.visitingCardConfig && (
+                    <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-1">
+                      <span className="text-[10px] font-bold text-sky-400 uppercase block">
+                        Visiting Card Specs
+                      </span>
+                      <p className="text-slate-200">
+                        Mockup: <strong>{selectedOrder.visitingCardConfig.mockupName}</strong>
+                      </p>
+                      <p className="text-slate-300">
+                        Mode: <strong className="uppercase">{selectedOrder.visitingCardConfig.mode}</strong> &middot;{' '}
+                        {selectedOrder.visitingCardConfig.sides === 'double' ? 'Front + Back' : 'Single Side'}
+                      </p>
+                      <p className="text-slate-400">
+                        Paper: <strong>{selectedOrder.visitingCardConfig.paperStockName}</strong>
                       </p>
                     </div>
                   )}
